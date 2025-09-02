@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nave Espacial - Jogo de Asteroide</title>
+    <style>
+        /* Design Geral e Fundo */
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #0d0d2b;
+            color: #c0d9e8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            background: linear-gradient(to bottom, #0d0d2b, #1a1a3a);
+        }
+
+        .container {
+            text-align: center;
+            background-color: rgba(26, 26, 58, 0.8);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 40px rgba(0, 255, 255, 0.3);
+            border: 1px solid #00ffff;
+            position: relative;
+            z-index: 10;
+        }
+
+        h1 {
+            color: #00ffff;
+            text-shadow: 0 0 10px #00ffff;
+            margin-bottom: 25px;
+        }
+        
+        /* Placares */
+        .score-board {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            max-width: 350px;
+            margin: 0 auto;
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #c0d9e8;
+        }
+
+        /* Design do Espaço */
+        .space {
+            width: 90vw;
+            height: 55vh;
+            background: #000;
+            border: 3px solid #00ffff;
+            margin: 20px auto;
+            position: relative;
+            overflow: hidden;
+            border-radius: 8px;
+            box-shadow: inset 0 0 15px #00ffff;
+        }
+
+        .stars {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: transparent url('https://www.transparenttextures.com/patterns/stardust.png') repeat;
+            animation: twinkle 60s linear infinite;
+        }
+
+        @keyframes twinkle {
+            from { background-position: 0 0; }
+            to { background-position: -10000px -10000px; }
+        }
+
+        /* Design da Nave */
+        .ship {
+            width: 60px;
+            height: 100px;
+            background-color: #ccc;
+            position: absolute;
+            bottom: 20%;
+            left: 50%;
+            transform: translateX(-50%);
+            border-radius: 10px 10px 30px 30px;
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.8);
+            background: linear-gradient(to bottom, #f0f0f0, #a0a0a0);
+            z-index: 20;
+        }
+
+        .ship::before {
+            content: '';
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            background-color: #555;
+            border-radius: 50%;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            border: 3px solid #eee;
+        }
+
+        .ship::after {
+            content: '';
+            position: absolute;
+            width: 100px;
+            height: 15px;
+            background-color: #999;
+            bottom: 30px;
+            left: -20px;
+            border-radius: 8px;
+            box-shadow: 0 0 8px rgba(0, 255, 255, 0.5);
+            background: linear-gradient(to right, #808080, #c0c0c0, #808080);
+        }
+        
+        .flame {
+            width: 40px;
+            height: 60px;
+            background: linear-gradient(to top, #ff9900, #ff6600, #ff0000, #ffff00);
+            position: absolute;
+            bottom: -50px;
+            left: 50%;
+            transform: translateX(-50%) rotate(180deg);
+            border-radius: 50% 50% 0 0;
+            opacity: 0;
+            animation: pulseFlame 0.3s infinite alternate;
+            transition: opacity 0.3s ease-in-out;
+        }
+
+        .ship.decolando .flame {
+            opacity: 1;
+        }
+
+        @keyframes pulseFlame {
+            from { height: 50px; opacity: 0.9; }
+            to { height: 65px; opacity: 1; }
+        }
+        
+        /* Estilos dos Obstáculos */
+        .obstacle {
+            position: absolute;
+            top: -50px;
+            border-radius: 50%;
+            box-shadow: inset 0 0 5px #555;
+            background-color: #888;
+        }
+        
+        /* Estilo do Projétil */
+        .bullet {
+            position: absolute;
+            width: 5px;
+            height: 20px;
+            background-color: #33ff99;
+            box-shadow: 0 0 10px #33ff99;
+            z-index: 15;
+            border-radius: 2px;
+        }
+
+        /* Níveis de dificuldade */
+        .level-1 {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+        }
+
+        .level-2 {
+            width: 40px;
+            height: 40px;
+            background-color: #5d4037;
+            border-radius: 30%;
+        }
+
+        .level-3 {
+            width: 50px;
+            height: 50px;
+            background-color: #4a148c;
+            border-radius: 5px;
+            box-shadow: inset 0 0 10px #7b1fa2;
+        }
+        
+        /* Tela de Game Over */
+        .game-over-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            color: #ff3366;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.5s ease;
+            z-index: 50;
+        }
+        
+        .game-over-screen.show {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .game-over-screen h2 {
+            font-size: 2.5em;
+            text-shadow: 0 0 10px #ff3366;
+        }
+
+        /* Controles */
+        .controls {
+            margin-top: 30px;
+        }
+
+        .controls h2 {
+            color: #00ffff;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            font-size: 1.2em;
+        }
+
+        .control-group {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .control-group button {
+            background-color: #00ffff;
+            color: #1a1a3a;
+            border: none;
+            padding: 12px 20px;
+            margin: 5px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 10px rgba(0, 255, 255, 0.2);
+            text-transform: uppercase;
+        }
+        
+        .control-group button.ignition {
+            background-color: #ff3366;
+            color: white;
+            box-shadow: 0 4px 10px rgba(255, 51, 102, 0.4);
+        }
+        
+        .control-group button.restart {
+            background-color: #33ff99;
+            color: #1a1a3a;
+        }
+
+        .control-group button:hover {
+            background-color: #00b3b3;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(0, 255, 255, 0.4);
+        }
+
+        .control-group button:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 5px rgba(0, 255, 255, 0.2);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Jogo da Nave Espacial 🚀</h1>
+        <div class="score-board">
+            <span>Pontos: <span id="scoreDisplay">0</span></span>
+        </div>
+        <div class="space" id="space">
+            <div class="stars"></div>
+            <div class="ship" id="ship">
+                <div class="flame"></div>
+            </div>
+            <div id="gameOverScreen" class="game-over-screen">
+                <h2>Game Over</h2>
+                <p>Sua pontuação final foi: <span id="finalScore">0</span></p>
+                <button id="restartButton" class="restart">Reiniciar Missão</button>
+            </div>
+        </div>
+        <div class="controls">
+            <h2>Sistema de Propulsão</h2>
+            <div class="control-group">
+                <button id="startButton">Iniciar Missão</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const ship = document.getElementById('ship');
+            const startButton = document.getElementById('startButton');
+            const space = document.getElementById('space');
+            const gameOverScreen = document.getElementById('gameOverScreen');
+            const restartButton = document.getElementById('restartButton');
+            const scoreDisplay = document.getElementById('scoreDisplay');
+            const finalScore = document.getElementById('finalScore');
+            
+            let isGameRunning = false;
+            let score = 0;
+            let currentLeft = 50;
+            let targetLeft = 50;
+            
+            let gameSpeed = 0.2; 
+            const bulletSpeed = 0.8;
+            const bullets = [];
+            
+            let lastTime = 0;
+            let animationFrameId;
+
+            function updateShipPosition() {
+                ship.style.left = `${currentLeft}%`;
+            }
+
+            function startGame() {
+                if (isGameRunning) return;
+                
+                isGameRunning = true;
+                score = 0;
+                gameSpeed = 0.2; 
+                scoreDisplay.textContent = score;
+                gameOverScreen.classList.remove('show');
+                ship.classList.add('decolando');
+                
+                document.querySelectorAll('.obstacle').forEach(obs => obs.remove());
+                document.querySelectorAll('.bullet').forEach(b => b.remove());
+                bullets.length = 0;
+                
+                setInterval(createObstacle, 1500);
+                lastTime = performance.now();
+                gameLoop();
+                
+                startButton.textContent = 'Missão em Andamento';
+                startButton.disabled = true;
+                
+                console.log('Missão iniciada! Desvie dos asteroides!');
+            }
+            
+            function stopGame() {
+                isGameRunning = false;
+                ship.classList.remove('decolando');
+                
+                cancelAnimationFrame(animationFrameId);
+                
+                finalScore.textContent = score;
+                gameOverScreen.classList.add('show');
+                
+                startButton.textContent = 'Iniciar Missão';
+                startButton.disabled = false;
+                
+                console.log('Game Over!');
+            }
+            
+            function createObstacle() {
+                if (!isGameRunning) return;
+                
+                const obstacle = document.createElement('div');
+                obstacle.classList.add('obstacle', 'level-1');
+                
+                if (score >= 20) {
+                    obstacle.classList.remove('level-1');
+                    obstacle.classList.add('level-3');
+                } else if (score >= 10) {
+                    obstacle.classList.remove('level-1');
+                    obstacle.classList.add('level-2');
+                }
+                
+                const randomLeft = Math.random() * (90 - 10) + 10;
+                obstacle.style.left = `${randomLeft}%`;
+                
+                space.appendChild(obstacle);
+            }
+            
+            function createBullet() {
+                if (!isGameRunning) return;
+
+                const bullet = document.createElement('div');
+                bullet.classList.add('bullet');
+                
+                const shipRect = ship.getBoundingClientRect();
+                const spaceRect = space.getBoundingClientRect();
+                
+                const bulletLeft = shipRect.left - spaceRect.left + (shipRect.width / 2) - 2.5;
+                const bulletTop = shipRect.top - spaceRect.top;
+
+                bullet.style.left = `${bulletLeft}px`;
+                bullet.style.top = `${bulletTop}px`;
+
+                space.appendChild(bullet);
+                bullets.push(bullet);
+            }
+
+            function gameLoop(timestamp) {
+                if (!isGameRunning) return;
+
+                const deltaTime = timestamp - lastTime;
+                lastTime = timestamp;
+                
+                currentLeft += (targetLeft - currentLeft) * 0.2;
+                updateShipPosition();
+                
+                const obstacles = document.querySelectorAll('.obstacle');
+                
+                obstacles.forEach(obstacle => {
+                    const currentTop = parseFloat(obstacle.style.top) || -50;
+                    obstacle.style.top = `${currentTop + gameSpeed * deltaTime}px`;
+                    
+                    if (currentTop > space.clientHeight) {
+                        obstacle.remove();
+                        score++;
+                        scoreDisplay.textContent = score;
+                    }
+                });
+                
+                for (let i = bullets.length - 1; i >= 0; i--) {
+                    const bullet = bullets[i];
+                    const currentTop = parseFloat(bullet.style.top) || 0;
+                    bullet.style.top = `${currentTop - bulletSpeed * deltaTime}px`;
+
+                    if (currentTop < 0) {
+                        bullet.remove();
+                        bullets.splice(i, 1);
+                    }
+                }
+                
+                checkCollisions();
+                checkBulletCollisions();
+
+                if (score % 5 === 0 && score > 0) {
+                    gameSpeed += 0.0001; 
+                }
+                
+                animationFrameId = requestAnimationFrame(gameLoop);
+            }
+
+            function checkCollisions() {
+                const shipRect = ship.getBoundingClientRect();
+                const obstacles = document.querySelectorAll('.obstacle');
+                
+                obstacles.forEach(obstacle => {
+                    const obsRect = obstacle.getBoundingClientRect();
+                    
+                    if (shipRect.left < obsRect.left + obsRect.width &&
+                        shipRect.left + shipRect.width > obsRect.left &&
+                        shipRect.top < obsRect.top + obsRect.height &&
+                        shipRect.top + shipRect.height > obsRect.top) {
+                        
+                        stopGame();
+                    }
+                });
+            }
+            
+            function checkBulletCollisions() {
+                const obstacles = document.querySelectorAll('.obstacle');
+                
+                for (let i = bullets.length - 1; i >= 0; i--) {
+                    const bullet = bullets[i];
+                    const bulletRect = bullet.getBoundingClientRect();
+                    
+                    for (let j = obstacles.length - 1; j >= 0; j--) {
+                        const obstacle = obstacles[j];
+                        const obsRect = obstacle.getBoundingClientRect();
+
+                        if (bulletRect.left < obsRect.left + obsRect.width &&
+                            bulletRect.left + bulletRect.width > obsRect.left &&
+                            bulletRect.top < obsRect.top + obsRect.height &&
+                            bulletRect.top + obsRect.height > obsRect.top) {
+                            
+                            bullet.remove();
+                            bullets.splice(i, 1);
+                            obstacle.remove();
+                            score += 5; // AUMENTO DE PONTOS AQUI
+                            scoreDisplay.textContent = score;
+                            
+                            break; 
+                        }
+                    }
+                }
+            }
+
+            space.addEventListener('mousemove', (e) => {
+                if (isGameRunning) {
+                    const spaceRect = space.getBoundingClientRect();
+                    const newTargetLeft = ((e.clientX - spaceRect.left) / spaceRect.width) * 100;
+                    targetLeft = Math.max(10, Math.min(90, newTargetLeft));
+                }
+            });
+            
+            // NOVO EVENTO DE CLIQUE DO MOUSE
+            space.addEventListener('click', createBullet);
+
+            startButton.addEventListener('click', startGame);
+            restartButton.addEventListener('click', () => {
+                currentLeft = 50;
+                updateShipPosition();
+                startGame();
+            });
+
+            updateShipPosition();
+        });
+    </script>
+</body>
+</html>
